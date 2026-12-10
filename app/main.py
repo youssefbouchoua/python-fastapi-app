@@ -18,3 +18,6 @@ def health():
     return {"ok": True}
 
 # TP5 - Test du filtre GitHub Actions
+@app.get("/medicine")
+def medicine():
+    return {"message": "Medicine API is active"}
