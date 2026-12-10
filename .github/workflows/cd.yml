@@ -6,6 +6,9 @@ on:
     types:
       - completed
     branches: [main]
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
 
 jobs:
   docker-build-push:
@@ -83,10 +86,10 @@ jobs:
           terraform validate
 
       - name: Planifier les changements
-        run: terraform plan -out=tfplan -input=false
+        run: terraform plan -lock-timeout=120s -out=tfplan -input=false
 
       - name: Appliquer infrastructure
-        run: terraform apply -auto-approve tfplan
+        run: terraform apply -lock-timeout=120s -auto-approve tfplan
   k8s-deploy:
     name: Kubernetes - Deploiement & Suivi
     needs: [terraform-infra, docker-build-push]
