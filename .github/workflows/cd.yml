@@ -87,3 +87,50 @@ jobs:
 
       - name: Appliquer infrastructure
         run: terraform apply -auto-approve tfplan
+  k8s-deploy:
+    name: Kubernetes - Deploiement & Suivi
+    needs: [terraform-infra, docker-build-push]
+    runs-on: ubuntu-latest
+    environment: production
+
+    env:
+      NAMESPACE: youssef61-dev
+      IMAGE: youssef61/fastapi-app:${{ needs.docker-build-push.outputs.image_tag }}
+
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Configurer acces au cluster
+        env:
+          KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG_CONTENT }}
+        run: |
+          mkdir -p ~/.kube
+          printf '%s\n' "$KUBECONFIG_CONTENT" > ~/.kube/config
+          chmod 600 ~/.kube/config
+          test -s ~/.kube/config
+          kubectl config current-context
+
+      - name: Appliquer les manifestes Kubernetes
+        run: |
+          sed -i "s|youssef61/fastapi-app:latest|$IMAGE|" k8s/deployment.yml
+          kubectl apply -f k8s/ -n "$NAMESPACE"
+
+      - name: Rollout Status
+        run: |
+          kubectl rollout status deployment/fastapi-deployment \
+            -n "$NAMESPACE" --timeout=120s
+
+      - name: Smoke Test
+        run: |
+          kubectl get pods,svc -n "$NAMESPACE"
+          kubectl port-forward svc/fastapi-service 8080:80 \
+            -n "$NAMESPACE" >/tmp/port-forward.log 2>&1 &
+          PF_PID=$!
+          trap 'kill $PF_PID 2>/dev/null || true' EXIT
+          sleep 3
+          curl --retry 5 --retry-connrefused --retry-delay 2 -fsS http://localhost:8080/docs
+
+
