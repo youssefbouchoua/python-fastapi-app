@@ -132,5 +132,9 @@ jobs:
           trap 'kill $PF_PID 2>/dev/null || true' EXIT
           sleep 3
           curl --retry 5 --retry-connrefused --retry-delay 2 -fsS http://localhost:8080/docs
+      - name: Afficher URL publique
+        run: |
+          echo "Application : https://$(kubectl get route fastapi-route -n "$NAMESPACE" -o jsonpath='{.spec.host}')"
+
 
 
