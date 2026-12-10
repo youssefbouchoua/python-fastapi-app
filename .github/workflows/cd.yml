@@ -53,6 +53,7 @@ jobs:
 
     env:
       TF_VAR_namespace_name: youssef61-dev
+      KUBE_NAMESPACE: youssef61-dev
 
     steps:
       - name: Recuperer le code
